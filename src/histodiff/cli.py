@@ -545,11 +545,12 @@ def main(
     changed = any(op.tag != "equal" and op.as_opcode() not in ignored for op in ops)
 
     no_color = bool(os.environ.get("NO_COLOR"))
-    show_moves = (args.color_moved or args.dim_moved) and not no_color
-    color = (args.color or show_moves) and not no_color
-    # Match moved lines the same way the diff matched lines. JSON always
-    # includes them, since it's data for other tools.
-    moves = find_moves(ops, key=key) if show_moves or args.json else []
+    move_option = args.color_moved or args.dim_moved
+    color = (args.color or move_option) and not no_color
+    # NO_COLOR only affects terminal output. HTML still honors explicit move
+    # options, and JSON always includes moves for other tools.
+    show_moves = args.json or (move_option and (args.html or not no_color))
+    moves = find_moves(ops, key=key) if show_moves else []
 
     chunks: Iterable[str]
     if args.json:

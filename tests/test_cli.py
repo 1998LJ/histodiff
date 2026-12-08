@@ -315,3 +315,26 @@ def test_empty_no_color_environment_does_not_disable_color(
     assert main([*files, "--color"]) == 1
     out, _ = capsys.readouterr()
     assert "\x1b[" in out
+
+
+@pytest.mark.parametrize("flag", ["--color-moved", "--dim-moved"])
+def test_no_color_environment_does_not_disable_html_moves(
+    tmp_path: Path,
+    flag: str,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    moved = "A sufficiently long moved line"
+    kept = [f"kept line {i}" for i in range(5)]
+    old = write(tmp_path / "old", [moved, *kept])
+    new = write(tmp_path / "new", [*kept, moved])
+
+    monkeypatch.setenv("NO_COLOR", "1")
+    assert main([old, new, "--html"]) == 1
+    assert 'class="line old moved"' not in capsys.readouterr().out
+
+    assert main([old, new, "--html", flag]) == 1
+    html = capsys.readouterr().out
+    assert 'class="line old moved"' in html
+    assert 'class="line new moved"' in html
+    assert "\x1b[" not in html
